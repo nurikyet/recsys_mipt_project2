@@ -28,15 +28,13 @@ def index_lists(pairs, accepted):
 
 
 
-def recommend(profiles, lists, pairs, limit, scores, k=10):
-    """Фиксированный пул по RRF и max-агрегация оценок опорных пар."""
+def candidate_pools(profiles, lists, pairs, limit):
+    """Один и тот же пул по RRF для всех способов финальной сортировки."""
     candidates = pairs["candidate"].to_numpy()
     generation = pairs["generation"].to_numpy()
-    result = {}
     for user, (anchors, known) in profiles.items():
         rows = [lists[anchor] for anchor in anchors if anchor in lists]
         if not rows:
-            result[user] = {"пул": [], **{name: [] for name in scores}}
             continue
         indices = np.concatenate(rows)
         ids, inverse = np.unique(candidates[indices], return_inverse=True)
@@ -45,6 +43,14 @@ def recommend(profiles, lists, pairs, limit, scores, k=10):
         usable = np.fromiter((item not in known for item in ids), dtype=bool, count=len(ids))
         pool = np.flatnonzero(usable)
         pool = pool[np.lexsort((ids[pool], -priority[pool]))[:limit]]
+        if len(pool):
+            yield user, indices, ids, inverse, priority, pool
+
+
+def recommend(profiles, lists, pairs, limit, scores, k=10):
+    """Ранжирование общего пула по максимуму оценки опорных пар."""
+    result = {user: {"пул": [], **{name: [] for name in scores}} for user in profiles}
+    for user, indices, ids, inverse, _, pool in candidate_pools(profiles, lists, pairs, limit):
         ordered = {"пул": ids[pool].tolist()}
         for name, score in scores.items():
             maximum = np.full(len(ids), -np.inf)
