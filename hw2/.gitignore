@@ -1,0 +1,13 @@
+data/
+artifacts/
+*.zip
+*.gz
+*.parquet
+*.npy
+*.npz
+*.pkl
+*.joblib
+*.pt
+*.pth
+*.bin
+*.safetensors
